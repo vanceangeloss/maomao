@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>毛毛的互動數位相框</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    text-align: center;
+    background: #efe6dd;
+    margin: 0;
+    padding: 15px;
+    color: #4a3f35;
+  }
+
+  /* 實體數位相框外殼 */
+  .photo-frame {
+    max-width: 380px;
+    margin: 0 auto;
+    background: #8c5a3c;
+    padding: 14px;
+    border-radius: 24px;
+    box-shadow: 0 12px 25px rgba(74, 63, 53, 0.25), inset 0 2px 4px rgba(255,255,255,0.3);
+  }
+
+  /* 相框內部螢幕 */
+  .frame-screen {
+    background: #faf6f2;
+    border-radius: 14px;
+    padding: 15px 12px;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,0.15);
+  }
+
+  /* 頂部模式切換 */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    background: #e6dcd2;
+    padding: 4px;
+    border-radius: 20px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 14px;
+    border: none;
+    border-radius: 16px;
+    background: transparent;
+    color: #6e5d4f;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+  }
+  .tab-btn.active {
+    background: #ffffff;
+    color: #d97724;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* 相框主顯示區 */
+  .mat-board {
+    background: #ffffff;
+    padding: 8px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .reaction-box {
+    width: 100%;
+    height: 230px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #1a1a1a;
+    position: relative;
+  }
+  .reaction-box img, .reaction-box video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* 右上角 8 秒倒數進度提示 */
+  .timer-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    display: none;
+  }
+
+  /* 字幕條 */
+  .caption-bar {
+    font-size: 15px;
+    font-weight: bold;
+    color: #d97724;
+    margin: 8px 0 2px;
+    min-height: 22px;
+  }
+
+  /* 9宮格：相框質感按鈕 */
+  .grid-9 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .frame-btn {
+    background: #ffffff;
+    border: 2px solid #e6dcd2;
+    border-radius: 12px;
+    padding: 10px 4px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.06), inset 0 0 0 2px #faf6f2;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+  .frame-btn .icon {
+    font-size: 24px;
+    margin-bottom: 4px;
+  }
+  .frame-btn span {
+    font-size: 13px;
+    font-weight: bold;
+    color: #4a3f35;
+  }
+  .frame-btn:active {
+    transform: scale(0.93);
+  }
+  .frame-btn.selected {
+    border-color: #ff9f43;
+    background: #fff8f0;
+    box-shadow: 0 4px 10px rgba(255, 159, 67, 0.25);
+  }
+
+  /* 第二部分：Google雲端輪播相框區 */
+  .slideshow-box {
+    width: 100%;
+    height: 360px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #1a1a1a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .slideshow-box img, .slideshow-box video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+  <div class="photo-frame">
+    <div class="frame-screen">
+
+      <!-- 頂部模式切換 -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('interact', this)">🐾 互動相框</button>
+        <button class="tab-btn" onclick="switchTab('gallery', this)">🖼️ 回憶輪播</button>
+      </div>
+
+      <!-- 第一部分：互動相框 (9個指令，4秒影片自動循環成8秒，叫聲間隔1.5秒) -->
+      <div id="interact" class="section active">
+        <div class="mat-board">
+          <div class="reaction-box" id="reaction-display">
+            <img src="maomao.jpg" alt="毛毛待機中">
+          </div>
+          <div class="timer-badge" id="timer-badge">播放中 8s</div>
+          <div class="caption-bar" id="status-text">點選下方按鈕觀看毛毛反應 ✨</div>
+        </div>
+
+        <div class="grid-9">
+          <button class="frame-btn" onclick="playVideo8Sec(this, 'vid1.mp4', 'sound1.mp3', '喵～（肚子餓了）')">
+            <div class="icon">🐟</div>
+            <span>餵罐罐</span>
+          </button>
+          <button class="frame-btn" onclick="playVideo8Sec(this, 'vid2.mp4', 'sound2.mp3', '呼嚕嚕嚕...')">
+            <div class="icon">✋</div>
+            <span>摸摸頭</span>
+          </button>
+          <button class="frame-btn" onclick="playVideo8Sec(this, 'vid3.mp4', 'sound3.mp3', '喵嗚！（超開心）')">
+            <div class="icon">🪶</div>
+            <span>逗貓棒</span>
+          </button>
+          <button class="frame-btn" onclick="playVideo8Sec(this, 'vid4.mp4', 'sound4.mp3', '嗷嗚～好好玩')">
+            <div class="icon">🧶</div>
+            <span>玩毛線</span>
+          </button>
+          <button class="frame-btn" onclick="playVideo8Sec(this, 'vid5.mp4', 'sound5.mp3', '呼...zzZ')">
+            <div class="icon">🛏️</div>
+            <span>去睡覺</span>
+          </button>
+          <button class="frame-btn" onclick="playVideo8Sec(this, 'vid6.mp4', 'sound6.mp3', '喵？（歪頭看你）')">
+            <div class="icon">📢</div>
+            <span>叫名字</span>
+          </button>
+          <button class="frame-btn" onclick="playVideo8Sec(this, 'vid7.mp4', 'sound7.mp3', '來摸我')">
+            <div class="icon">✂️</div>
+            <span>摸我</span>
+          </button>
+          <button class="frame-btn" onclick="playVideo8Sec(this, 'vid8.mp4', 'sound8.mp3', '喵喵喵！開門！')">
+            <div class="icon">🚪</div>
+            <span>開門門</span>
+          </button>
+          <button class="frame-btn" onclick="playVideo8Sec(this, 'vid9.mp4', 'sound9.mp3', '摸下巴')">
+            <div class="icon">❤️</div>
+            <span>摸下巴</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 第二部分：Google 雲端資料夾全自動連續播放 -->
+      <div id="gallery" class="section">
+        <div class="mat-board">
+          <div class="slideshow-box" id="media-container"></div>
+          <div class="caption-bar">📸 毛毛的日常回憶連播中</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <audio id="cat-audio"></audio>
+
+<script>
+  // ==========================================
+  // ★ 請在下方引號內貼上你的 Google Apps Script 網址 ★
+  // ==========================================
+  const googleDriveApiUrl = "你的AppsScript網址貼在這裡"; 
+
+  let videoResetTimer;
+  let countdownInterval;
+  let soundDelayTimer;
+  let playlist = [];
+  let currentIndex = 0;
+  let slideTimer;
+
+  if (googleDriveApiUrl.startsWith("http")) {
+    fetch(googleDriveApiUrl)
+      .then(res => res.json())
+      .then(data => {
+        playlist = data;
+        playlist.sort(() => Math.random() - 0.5);
+      })
+      .catch(err => console.log("雲端清單載入失敗:", err));
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+    
+    resetToDefaultPhoto();
+    
+    if(tabId === 'gallery') {
+      startSlideshow();
+    } else {
+      clearTimeout(slideTimer);
+      document.getElementById('media-container').innerHTML = '';
+    }
+  }
+
+  function playVideo8Sec(btnElement, videoFile, soundFile, text) {
+    clearTimeout(videoResetTimer);
+    clearInterval(countdownInterval);
+    clearTimeout(soundDelayTimer);
+
+    document.querySelectorAll('.frame-btn').forEach(b => b.classList.remove('selected'));
+    btnElement.classList.add('selected');
+    document.getElementById('status-text').innerText = text;
+
+    const audio = document.getElementById('cat-audio');
+    audio.onended = null;
+    if (soundFile) {
+      audio.src = soundFile;
+      audio.loop = false;
+      audio.onended = () => {
+        soundDelayTimer = setTimeout(() => {
+          if (document.getElementById('timer-badge').style.display === 'block') {
+            audio.currentTime = 0;
+            audio.play().catch(e => {});
+          }
+        }, 1500);
+      };
+      audio.play().catch(e => console.log("音檔播放:", e));
+    }
+
+    const displayBox = document.getElementById('reaction-display');
+    displayBox.innerHTML = '';
+
+    const video = document.createElement('video');
+    video.src = videoFile;
+    video.autoplay = true;
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    displayBox.appendChild(video);
+
+    let secLeft = 8;
+    const badge = document.getElementById('timer-badge');
+    badge.style.display = 'block';
+    badge.innerText = `播放中 ${secLeft}s`;
+
+    countdownInterval = setInterval(() => {
+      secLeft--;
+      if (secLeft > 0) {
+        badge.innerText = `播放中 ${secLeft}s`;
+      }
+    }, 1000);
+
+    videoResetTimer = setTimeout(() => {
+      resetToDefaultPhoto();
+    }, 8000);
+  }
+
+  function resetToDefaultPhoto() {
+    clearTimeout(videoResetTimer);
+    clearInterval(countdownInterval);
+    clearTimeout(soundDelayTimer);
+    
+    const audio = document.getElementById('cat-audio');
+    audio.onended = null;
+    audio.pause();
+    audio.currentTime = 0;
+
+    document.getElementById('timer-badge').style.display = 'none';
+    document.querySelectorAll('.frame-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('status-text').innerText = '點選下方按鈕觀看毛毛反應 ✨';
+    
+    const displayBox = document.getElementById('reaction-display');
+    displayBox.innerHTML = '<img src="maomao.jpg" alt="毛毛待機中">';
+  }
+
+  function startSlideshow() {
+    clearTimeout(slideTimer);
+    const container = document.getElementById('media-container');
+    
+    if (playlist.length === 0) {
+      container.innerHTML = '<p style="color:#fff; padding:20px;">正在從雲端載入毛毛的回憶...<br><small style="color:#ccc;">(請確認已填入正確的 Apps Script 網址)</small></p>';
+      slideTimer = setTimeout(startSlideshow, 1500);
+      return;
+    }
+
+    const item = playlist[currentIndex];
+    container.innerHTML = '';
+
+    if (item.type === 'image') {
+      const img = document.createElement('img');
+      img.src = item.src;
+      img.onerror = nextSlide;
+      container.appendChild(img);
+      slideTimer = setTimeout(nextSlide, 3500);
+    } else if (item.type === 'video') {
+      const video = document.createElement('video');
+      video.src = item.src;
+      video.autoplay = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.controls = true;
+      video.onended = nextSlide;
+      video.onerror = () => setTimeout(nextSlide, 2000);
+      container.appendChild(video);
+    }
+  }
+
+  function nextSlide() {
+    currentIndex = (currentIndex + 1) % playlist.length;
+    startSlideshow();
+  }
+</script>
+</body>
+</html>
